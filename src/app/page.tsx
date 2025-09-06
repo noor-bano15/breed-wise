@@ -20,6 +20,7 @@ import { PredictionResults } from '@/components/PredictionResults';
 import { BreedInfo } from '@/components/BreedInfo';
 import { ManualCorrection } from '@/components/ManualCorrection';
 import { checkImageQuality } from '@/ai/flows/check-image-quality';
+import { classifyBreed } from '@/ai/flows/classify-breed';
 import { useToast } from '@/hooks/use-toast';
 
 interface Prediction {
@@ -93,54 +94,59 @@ export default function Home() {
     setIsLoading(true);
     setError(null);
 
-    // 1. Check Image Quality
-    try {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = async () => {
-        const photoDataUri = reader.result as string;
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = async () => {
+      const photoDataUri = reader.result as string;
+
+      try {
         const qualityResult = await checkImageQuality({ photoDataUri });
         if (qualityResult.isBlurry || qualityResult.isDark) {
           setImageQualityWarning(qualityResult.warningMessage);
           setShowWarningDialog(true);
         }
-        // Proceed with prediction even if quality is poor
-        await generateMockPrediction();
-      };
-      reader.onerror = async (error) => {
-        console.error('Error reading file:', error);
+      } catch (e) {
+        console.error('Error checking image quality:', e);
         toast({
           variant: 'destructive',
-          title: 'File Read Error',
-          description: 'Could not read the selected file.',
+          title: 'AI Error',
+          description: 'Could not check image quality. Proceeding with prediction.',
         });
-        await generateMockPrediction(); // Still proceed for demo purposes
-      };
-    } catch (e) {
-      console.error('Error checking image quality:', e);
+      }
+
+      try {
+        const classificationResult = await classifyBreed({ photoDataUri });
+        
+        const formattedPredictions = classificationResult.predictions.map(p => ({
+            breed: p.label,
+            confidence: p.confidence * 100
+        }));
+
+        setPredictions(formattedPredictions);
+
+      } catch (e) {
+        console.error('Error classifying breed:', e);
+        const errorMessage = e instanceof Error ? e.message : "An unknown error occurred during breed classification.";
+        setError(errorMessage);
+        toast({
+          variant: 'destructive',
+          title: 'Prediction Error',
+          description: 'Could not classify the breed. Please try again with a different image.',
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    reader.onerror = (error) => {
+      console.error('Error reading file:', error);
       toast({
         variant: 'destructive',
-        title: 'AI Error',
-        description: 'Could not check image quality. Proceeding with prediction.',
+        title: 'File Read Error',
+        description: 'Could not read the selected file.',
       });
-      // Fallback to prediction if quality check fails
-      await generateMockPrediction();
-    }
+      setIsLoading(false);
+    };
   };
-  
-  const generateMockPrediction = async () => {
-     // 2. Simulate ML Model Inference
-    await new Promise(resolve => setTimeout(resolve, 1500)); // Simulate network delay
-    const shuffledBreeds = [...breeds].sort(() => 0.5 - Math.random());
-    const mockPredictions = [
-      { breed: shuffledBreeds[0], confidence: Math.floor(Math.random() * (95 - 75 + 1)) + 75 },
-      { breed: shuffledBreeds[1], confidence: Math.floor(Math.random() * (15 - 5 + 1)) + 5 },
-      { breed: shuffledBreeds[2], confidence: Math.floor(Math.random() * (10 - 1 + 1)) + 1 },
-    ];
-
-    setPredictions(mockPredictions);
-    setIsLoading(false);
-  }
 
   const handleCorrectionSubmit = (correction: string) => {
     console.log('Manual correction submitted:', correction);
@@ -153,7 +159,6 @@ export default function Home() {
   const handleUploadClick = () => {
     fileInputRef.current?.click();
   };
-
 
   return (
     <div className="flex flex-col min-h-screen">
