@@ -13,8 +13,10 @@ const firebaseConfig = {
     projectId: "breedwise-86drv",
     storageBucket: "breedwise-86drv.firebasestorage.app",
     messagingSenderId: "555769580303",
-    appId: "1:555769580303:web:415be8331525b280998c7a"
+    appId: "1:555769580303:web:415be8331525b280998c7a",
+    measurementId: "G-XXXXXXXXXX"
 };
+
 
 // Initialize Firebase
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
