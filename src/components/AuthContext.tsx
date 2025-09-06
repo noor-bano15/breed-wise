@@ -18,7 +18,8 @@ const AuthContext = createContext<AuthContextType>({
   loading: true,
 });
 
-const ADMIN_EMAIL = 'admin@breedwise.com'; // Hardcoded admin email for prototype
+const ADMIN_EMAIL = "noorbano1507@gmail.com";
+ // Hardcoded admin email for prototype
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
