@@ -41,31 +41,24 @@ export async function learnFromCorrection(
   return learnFromCorrectionFlow(input);
 }
 
-const prompt = ai.definePrompt({
-  name: 'learnFromCorrectionPrompt',
-  input: {schema: LearnFromCorrectionInputSchema},
-  output: {schema: LearnFromCorrectionOutputSchema},
-  prompt: `You are an AI assistant for a cattle and buffalo breed identification app. A user has submitted a correction for one of your predictions.
-
-Your previous prediction for the attached image was incorrect. The user has specified that the correct breed is '{{{correctBreedName}}}'.
-
-Acknowledge this correction and update your knowledge base to improve future predictions for similar images. The goal is to continuously learn from user feedback.
-
-Confirm that you have learned from this feedback.
-
-Image to analyze:
-{{media url=photoDataUri}}
-`,
-});
-
 const learnFromCorrectionFlow = ai.defineFlow(
   {
     name: 'learnFromCorrectionFlow',
     inputSchema: LearnFromCorrectionInputSchema,
     outputSchema: LearnFromCorrectionOutputSchema,
   },
-  async input => {
-    const {output} = await prompt(input);
-    return output!;
+  async (input) => {
+    // In a real application, you would store this correction in a database like Firestore
+    // to fine-tune your model or for manual review.
+    // For this prototype, we'll just log it and return a confirmation.
+    console.log(
+      `Received correction: ${input.correctBreedName} for image.`
+    );
+    
+    // The AI could be prompted to acknowledge the correction, but for now,
+    // a simple confirmation is sufficient and more efficient.
+    return {
+      confirmationMessage: `Thank you for your feedback! We've noted that the correct breed is ${input.correctBreedName}.`,
+    };
   }
 );
