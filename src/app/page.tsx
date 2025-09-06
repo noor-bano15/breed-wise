@@ -114,22 +114,23 @@ export default function Home() {
     setError(null);
 
     try {
-      const qualityResult = await checkImageQuality({ photoDataUri: dataUri });
-      if (qualityResult.isBlurry || qualityResult.isDark) {
+      const [qualityResult, classificationResult] = await Promise.all([
+        checkImageQuality({ photoDataUri: dataUri }).catch(e => {
+            console.error('Error checking image quality:', e);
+            toast({
+              variant: 'destructive',
+              title: 'AI Error',
+              description: 'Could not check image quality. Proceeding with prediction.',
+            });
+            return null;
+        }),
+        classifyBreed({ photoDataUri: dataUri })
+      ]);
+
+      if (qualityResult && (qualityResult.isBlurry || qualityResult.isDark)) {
         setImageQualityWarning(qualityResult.warningMessage);
         setShowWarningDialog(true);
       }
-    } catch (e) {
-      console.error('Error checking image quality:', e);
-      toast({
-        variant: 'destructive',
-        title: 'AI Error',
-        description: 'Could not check image quality. Proceeding with prediction.',
-      });
-    }
-
-    try {
-      const classificationResult = await classifyBreed({ photoDataUri: dataUri });
       
       const formattedPredictions = classificationResult.predictions.map(p => ({
           breed: p.label,
