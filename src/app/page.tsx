@@ -21,6 +21,7 @@ import { BreedInfo } from '@/components/BreedInfo';
 import { ManualCorrection } from '@/components/ManualCorrection';
 import { checkImageQuality } from '@/ai/flows/check-image-quality';
 import { classifyBreed } from '@/ai/flows/classify-breed';
+import { learnFromCorrection } from '@/ai/flows/learn-from-correction';
 import { useToast } from '@/hooks/use-toast';
 
 interface Prediction {
@@ -41,6 +42,7 @@ export default function Home() {
   const [error, setError] = React.useState<string | null>(null);
   const [imageQualityWarning, setImageQualityWarning] = React.useState<string | null>(null);
   const [showWarningDialog, setShowWarningDialog] = React.useState(false);
+  const [photoDataUri, setPhotoDataUri] = React.useState<string | null>(null);
 
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const { toast } = useToast();
@@ -57,7 +59,23 @@ export default function Home() {
     setImageFile(file);
     const url = URL.createObjectURL(file);
     setImageUrl(url);
-    handlePrediction(file);
+
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = () => {
+      const dataUri = reader.result as string;
+      setPhotoDataUri(dataUri);
+      handlePrediction(dataUri);
+    };
+    reader.onerror = (error) => {
+      console.error('Error reading file:', error);
+      toast({
+        variant: 'destructive',
+        title: 'File Read Error',
+        description: 'Could not read the selected file.',
+      });
+      setIsLoading(false);
+    };
   }
   
   const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
@@ -88,72 +106,79 @@ export default function Home() {
     setError(null);
     setIsLoading(true);
     setImageQualityWarning(null);
+    setPhotoDataUri(null);
   };
 
-  const handlePrediction = async (file: File) => {
+  const handlePrediction = async (dataUri: string) => {
     setIsLoading(true);
     setError(null);
 
-    const reader = new FileReader();
-    reader.readAsDataURL(file);
-    reader.onload = async () => {
-      const photoDataUri = reader.result as string;
-
-      try {
-        const qualityResult = await checkImageQuality({ photoDataUri });
-        if (qualityResult.isBlurry || qualityResult.isDark) {
-          setImageQualityWarning(qualityResult.warningMessage);
-          setShowWarningDialog(true);
-        }
-      } catch (e) {
-        console.error('Error checking image quality:', e);
-        toast({
-          variant: 'destructive',
-          title: 'AI Error',
-          description: 'Could not check image quality. Proceeding with prediction.',
-        });
+    try {
+      const qualityResult = await checkImageQuality({ photoDataUri: dataUri });
+      if (qualityResult.isBlurry || qualityResult.isDark) {
+        setImageQualityWarning(qualityResult.warningMessage);
+        setShowWarningDialog(true);
       }
-
-      try {
-        const classificationResult = await classifyBreed({ photoDataUri });
-        
-        const formattedPredictions = classificationResult.predictions.map(p => ({
-            breed: p.label,
-            confidence: p.confidence * 100
-        }));
-
-        setPredictions(formattedPredictions);
-
-      } catch (e) {
-        console.error('Error classifying breed:', e);
-        const errorMessage = e instanceof Error ? e.message : "An unknown error occurred during breed classification.";
-        setError(errorMessage);
-        toast({
-          variant: 'destructive',
-          title: 'Prediction Error',
-          description: 'Could not classify the breed. Please try again with a different image.',
-        });
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    reader.onerror = (error) => {
-      console.error('Error reading file:', error);
+    } catch (e) {
+      console.error('Error checking image quality:', e);
       toast({
         variant: 'destructive',
-        title: 'File Read Error',
-        description: 'Could not read the selected file.',
+        title: 'AI Error',
+        description: 'Could not check image quality. Proceeding with prediction.',
       });
+    }
+
+    try {
+      const classificationResult = await classifyBreed({ photoDataUri: dataUri });
+      
+      const formattedPredictions = classificationResult.predictions.map(p => ({
+          breed: p.label,
+          confidence: p.confidence * 100
+      }));
+
+      setPredictions(formattedPredictions);
+
+    } catch (e) {
+      console.error('Error classifying breed:', e);
+      const errorMessage = e instanceof Error ? e.message : "An unknown error occurred during breed classification.";
+      setError(errorMessage);
+      toast({
+        variant: 'destructive',
+        title: 'Prediction Error',
+        description: 'Could not classify the breed. Please try again with a different image.',
+      });
+    } finally {
       setIsLoading(false);
-    };
+    }
   };
 
-  const handleCorrectionSubmit = (correction: string) => {
-    console.log('Manual correction submitted:', correction);
-    toast({
-      title: "Correction Submitted",
-      description: `Thank you for your feedback! You selected: ${correction}`,
-    });
+  const handleCorrectionSubmit = async (correction: string) => {
+    if (!photoDataUri) {
+      toast({
+        variant: "destructive",
+        title: "Feedback Error",
+        description: "Cannot submit feedback without an image.",
+      });
+      return;
+    }
+
+    try {
+      await learnFromCorrection({
+        photoDataUri,
+        correctBreedName: correction,
+      });
+      toast({
+        title: "Correction Submitted",
+        description: `Thank you for your feedback! The AI will learn from this correction.`,
+      });
+    } catch (e) {
+      console.error('Error submitting correction:', e);
+      toast({
+        variant: "destructive",
+        title: "Feedback Error",
+        description: "Could not submit your correction. Please try again.",
+      });
+    }
   };
 
   const handleUploadClick = () => {
