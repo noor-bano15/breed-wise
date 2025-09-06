@@ -8,13 +8,12 @@ import { getStorage } from "firebase/storage";
 
 // Your web app's Firebase configuration
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY", // Replace with your actual API key
-  authDomain: "YOUR_AUTH_DOMAIN",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_STORAGE_BUCKET",
-  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-  appId: "YOUR_APP_ID",
-  measurementId: "YOUR_MEASUREMENT_ID"
+    apiKey: "AIzaSyBGuSLZYW1gXN5A85bvGL9Ri-xG3apBU9o",
+    authDomain: "breedwise-86drv.firebaseapp.com",
+    projectId: "breedwise-86drv",
+    storageBucket: "breedwise-86drv.firebasestorage.app",
+    messagingSenderId: "555769580303",
+    appId: "1:555769580303:web:415be8331525b280998c7a"
 };
 
 // Initialize Firebase
