@@ -4,6 +4,7 @@
  * @fileOverview This file defines a Genkit flow for classifying cattle and buffalo breeds from an image.
  *
  * It takes an image as input and returns the top 3 breed predictions with their confidence scores.
+ * It also implicitly checks for image quality.
  *
  * - classifyBreed - A function that handles the breed classification process.
  * - ClassifyBreedInput - The input type for the classifyBreed function.
@@ -50,7 +51,9 @@ const prompt = ai.definePrompt({
 
 Analyze the image provided and identify the breed of the animal.
 
-You must provide your top 3 predictions, along with a confidence score for each. The confidence score should be a value between 0 and 1.
+First, assess the image quality. If the image is blurry, dark, or obscured, your confidence scores should be low to reflect the uncertainty.
+
+You must provide your top 3 predictions from the provided list, along with a confidence score for each. The confidence score should be a value between 0 and 1.
 
 The possible breeds are: ${breeds.join(', ')}.
 

@@ -15,14 +15,13 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 
-import { Header } from '@/components/Header';
 import { PredictionResults } from '@/components/PredictionResults';
 import { BreedInfo } from '@/components/BreedInfo';
 import { ManualCorrection } from '@/components/ManualCorrection';
-import { checkImageQuality } from '@/ai/flows/check-image-quality';
 import { classifyBreed } from '@/ai/flows/classify-breed';
 import { learnFromCorrection } from '@/ai/flows/learn-from-correction';
 import { useToast } from '@/hooks/use-toast';
+import { AppLayout } from '@/components/AppLayout';
 
 interface Prediction {
   breed: string;
@@ -114,28 +113,19 @@ export default function Home() {
     setError(null);
 
     try {
-      const [qualityResult, classificationResult] = await Promise.all([
-        checkImageQuality({ photoDataUri: dataUri }).catch(e => {
-            console.error('Error checking image quality:', e);
-            toast({
-              variant: 'destructive',
-              title: 'AI Error',
-              description: 'Could not check image quality. Proceeding with prediction.',
-            });
-            return null;
-        }),
-        classifyBreed({ photoDataUri: dataUri })
-      ]);
-
-      if (qualityResult && (qualityResult.isBlurry || qualityResult.isDark)) {
-        setImageQualityWarning(qualityResult.warningMessage);
-        setShowWarningDialog(true);
-      }
+      // The image quality check is now part of the classifyBreed flow
+      const classificationResult = await classifyBreed({ photoDataUri: dataUri });
       
       const formattedPredictions = classificationResult.predictions.map(p => ({
           breed: p.label,
           confidence: p.confidence * 100
       }));
+
+      // A low confidence score can imply poor image quality
+      if (formattedPredictions[0].confidence < 50) {
+        setImageQualityWarning('The uploaded image appears to be of low quality (blurry or dark). This may affect prediction accuracy.');
+        setShowWarningDialog(true);
+      }
 
       setPredictions(formattedPredictions);
 
@@ -187,8 +177,7 @@ export default function Home() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen">
-      <Header />
+    <AppLayout>
       <main className="flex-grow container mx-auto p-4 md:p-6">
         <div className="max-w-2xl mx-auto">
           <Card 
@@ -205,7 +194,7 @@ export default function Home() {
                   <Upload className="w-16 h-16 text-primary mb-4" />
                   <h2 className="text-xl font-bold tracking-tight mb-2">Upload a Photo</h2>
                   <p className="text-muted-foreground">Click here or drag and drop an image of a cow or buffalo.</p>
-                  <Button className="mt-6" variant="primary">
+                  <Button className="mt-6" variant="default">
                     Select Image
                   </Button>
                 </div>
@@ -261,7 +250,7 @@ export default function Home() {
             <AlertDialogDescription>
               {imageQualityWarning}
               <br/><br/>
-              Prediction accuracy might be affected. For best results, please use a clear, well-lit image.
+              For best results, please use a clear, well-lit image.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -269,6 +258,6 @@ export default function Home() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </AppLayout>
   );
 }

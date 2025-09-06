@@ -49,7 +49,7 @@ export const ManualCorrection: React.FC<ManualCorrectionProps> = ({ breeds, onSu
             onClick={handleSubmit} 
             disabled={!selectedBreed} 
             className="w-full sm:w-auto"
-            variant="accent"
+            variant="secondary"
           >
             Submit Correction
           </Button>
